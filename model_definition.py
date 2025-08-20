@@ -5,9 +5,9 @@ from tensorflow.keras.layers import Input, Conv2D, Conv2DTranspose, MaxPooling2D
 
 class SegmentationModel():
     def __init__(self):
-        inputData = Input(shape=(256, 256, 3))
-        c1 = Conv2D(64, 3, activation='relu', padding='same')(inputData)
-        c2 = Conv2D(64, 3, activation='relu', padding='same')(c1)
+        inputData = Input(shape=(256, 256, 3)) # Input ia an RGB image of size 256x256
+        c1 = Conv2D(64, 3, activation='relu', padding='same')(inputData) # layers with 64 filters (keeps more spatial info)
+        c2 = Conv2D(64, 3, activation='relu', padding='same')(c1) # output size stays at 256x256
 
         c3 = MaxPooling2D()(c2)
         c4 = Conv2D(128, 3, activation='relu', padding='same')(c3)
@@ -16,8 +16,8 @@ class SegmentationModel():
 
         c6 = MaxPooling2D()(c5)
         c7 = Conv2D(256, 3, activation='relu', padding='same')(c6)
-        c8 = Conv2D(256, 3, activation='relu', padding='same')(c7)
-        c8 = Dropout(0.5)(c8)
+        c8 = Conv2D(256, 3, activation='relu', padding='same')(c7) # extract features with 128 filters
+        c8 = Dropout(0.5)(c8) # prevent overfitting
 
         c9 = MaxPooling2D()(c8)
         c10 = Conv2D(512, 3, activation='relu', padding='same')(c9)
@@ -25,9 +25,9 @@ class SegmentationModel():
         c11 = Dropout(0.5)(c11)
 
         c12 = Conv2D(1024, 3, activation='relu', padding='same')(c11)
-        c12 = Dropout(0.5)(c12)
+        c12 = Dropout(0.5)(c12) # until here is bottleneck layer with 32x32 and 1024 filters
 
-        c12 = Concatenate()([c12, Cropping2D(cropping=((16,16),(16,16)))(c8)])
+        c12 = Concatenate()([c12, Cropping2D(cropping=((16,16),(16,16)))(c8)]) # crop to match shapes
         u1 = Conv2DTranspose(1024, 2, (2,2))(c12)
         u2 = Conv2D(512, 3, activation='relu', padding='same')(u1)
         u3 = Conv2D(512, 3, activation='relu', padding='same')(u2)
@@ -42,8 +42,7 @@ class SegmentationModel():
         u6 = Concatenate()([u6, Cropping2D(cropping=((64,64),(64,64)))(c2)])
         u7 = Conv2DTranspose(256, 2, (2,2))(u6)
         u8 = Conv2D(128, 3, activation='relu', padding='same')(u7)
-        u9 = Conv2D(128, 3, activation='relu', padding='same')(u8)
+        u9 = Conv2D(128, 3, activation='relu', padding='same')(u8) # until here is upsamples feature map and concatenates with cropped encoder (fine-grained spatial detail to model)
 
         self.model = Model(inputs=inputData, outputs=u9)
-
         
